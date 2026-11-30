@@ -74,7 +74,8 @@
           </svg>
           <span>엑셀 불러오기 (.xlsx)</span>
         </label>
-        <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleExcelUpload(event)" />
+        <!-- 모바일/갤럭시 내장저장공간 파일 탐색기 호환성을 위해 accept 제한 제거 -->
+        <input type="file" id="excelFileInput" class="hidden" onchange="handleExcelUpload(event)" />
 
         <button onclick="exportToExcel()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-semibold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -147,7 +148,7 @@
         <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input type="text" id="searchInput" oninput="renderList()" placeholder="코드(HAA002), 품목, 모델명, 시리얼, 보관장소 검색..." 
+        <input type="text" id="searchInput" oninput="renderList()" placeholder="고유번호, 코드(HAA002), 품목, 모델명, 시리얼, 보관장소 검색..." 
                class="w-full pl-9 pr-9 py-2.5 bg-slate-100/80 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
         <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -268,13 +269,27 @@
             <button type="button" onclick="selectQuickStatus('불량')" data-status="불량" class="status-opt-btn py-2 px-2 rounded-xl border text-xs font-semibold transition">불량</button>
             <button type="button" onclick="selectQuickStatus('폐기')" data-status="폐기" class="status-opt-btn py-2 px-2 rounded-xl border text-xs font-semibold transition">폐기</button>
             <button type="button" onclick="selectQuickStatus('액정파손')" data-status="액정파손" class="status-opt-btn py-2 px-2 rounded-xl border text-xs font-semibold transition">액정파손</button>
-            <button type="button" onclick="selectQuickStatus('')" data-status="" class="status-opt-btn py-2 px-2 rounded-xl border text-xs font-semibold transition">미지정</button>
+            <button type="button" onclick="selectQuickStatus('미확인')" data-status="미확인" class="status-opt-btn py-2 px-2 rounded-xl border text-xs font-semibold transition">미확인</button>
           </div>
-          <input type="text" id="fieldStatus" oninput="syncStatusButtonHighlight()" placeholder="직접 상태 입력 가능 (예: 수리중, 점검필요)" 
+          <input type="text" id="fieldStatus" oninput="syncStatusButtonHighlight()" placeholder="직접 상태 입력 가능 (예: 수리중, 점검필요, 미지정 시 공란)" 
                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
-        <!-- [핵심 현장 입력 3] 확인일 & 비고 -->
+        <!-- [핵심 현장 입력 3] 고유번호 & 제품시리얼번호 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-indigo-900 mb-1">🔖 고유번호</label>
+            <input type="text" id="fieldUniqueId" placeholder="예: SP-2026-001" 
+                   class="w-full px-3 py-2 bg-indigo-50/60 border border-indigo-200 rounded-xl text-sm font-semibold text-indigo-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🔢 제품시리얼번호</label>
+            <input type="text" id="fieldSerial" placeholder="S/N 입력" 
+                   class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <!-- [핵심 현장 입력 4] 확인일 & 비고 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <div class="flex items-center justify-between mb-1">
@@ -285,16 +300,10 @@
                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">🔢 제품시리얼번호</label>
-            <input type="text" id="fieldSerial" placeholder="S/N 입력" 
+            <label class="block text-xs font-bold text-slate-700 mb-1">📝 비고 (현장 메모)</label>
+            <input type="text" id="fieldNote" placeholder="특이사항이나 상세 위치 메모" 
                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">📝 비고 (현장 메모)</label>
-          <input type="text" id="fieldNote" placeholder="특이사항이나 상세 위치 메모" 
-                 class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <!-- 기본 품목 메타데이터 (아코디언/상세 영역) -->
@@ -451,41 +460,42 @@
   <!-- 애플리케이션 로직 (JavaScript) -->
   <!-- ========================================================= -->
   <script>
-    // 1. 엑셀 원본 컬럼 상수 정의 (11개 컬럼)
+    // 1. 엑셀 원본 컬럼 상수 정의 (12개 컬럼: 고유번호 포함)
     const EXCEL_COLUMNS = [
-      '코드', '특이사항', '순번', '품목', '모델명', 
+      '고유번호', '코드', '특이사항', '순번', '품목', '모델명', 
       '제조사', '제품시리얼번호', '상태', '확인일', '보관장소', '비고'
     ];
 
-    const STORAGE_KEY = 'spare_parts_inventory_v1';
-    const STORAGE_META_KEY = 'spare_parts_meta_v1';
+    const STORAGE_KEY = 'spare_parts_inventory_v2';
+    const STORAGE_META_KEY = 'spare_parts_meta_v2';
 
-    // 2. 업로드하신 '예비품 조사-1130.xlsx' 기반 실제 샘플 데이터 (18건)
+    // 2. 업로드하신 '예비품 조사-1130.xlsx' 기반 실제 샘플 데이터 (16건, 고유번호 포함)
     const SAMPLE_DATA = [
-      { id: 's1', 코드: 'HAA001', 특이사항: '', 순번: 1, 품목: '돔 카메라', 모델명: 'NH-2204', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's2', 코드: 'HAA002', 특이사항: '', 순번: 2, 품목: '돔 카메라', 모델명: 'NH-2204', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's3', 코드: 'HAA003', 특이사항: '', 순번: 3, 품목: '돔 카메라', 모델명: 'NHD-2204', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's4', 코드: 'HAA004', 특이사항: '', 순번: 4, 품목: '돔 카메라', 모델명: 'NHD-2204', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's5', 코드: 'HAA005', 특이사항: '', 순번: 5, 품목: '돔 카메라', 모델명: 'SCD-2080R', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '구형', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's6', 코드: 'HAA006', 특이사항: '', 순번: 6, 품목: '돔 카메라', 모델명: 'SCD-2080R', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '구형', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's7', 코드: 'HAA007', 특이사항: '', 순번: 7, 품목: '돔 카메라', 모델명: 'SCD-2082', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '구형', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's8', 코드: 'HAA010', 특이사항: '철거', 순번: 10, 품목: '돔 카메라', 모델명: 'SCV-2080R', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '구형', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's9', 코드: 'HAA013', 특이사항: '', 순번: 13, 품목: '돔 카메라', 모델명: 'SCV-3083N', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's10', 코드: 'HAA014', 특이사항: '', 순번: 14, 품목: '돔 카메라', 모델명: 'SCV-3083N', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's11', 코드: 'HAB001', 특이사항: '', 순번: 1, 품목: '뷸렛 카메라', 모델명: 'SNO-6084R', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's12', 코드: 'HAB002', 특이사항: '', 순번: 2, 품목: '뷸렛 카메라', 모델명: 'SNO-6084R', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '불량', 확인일: '', 보관장소: '', 비고: 'IR LED 점등 불량' },
-      { id: 's13', 코드: 'HAC001', 특이사항: '', 순번: 1, 품목: 'PTZ 카메라', 모델명: 'SNP-6320H', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '구형', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's14', 코드: 'HBA001', 특이사항: '', 순번: 1, 품목: 'NVR 녹화기', 모델명: 'SRN-1673S', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
-      { id: 's15', 코드: 'HCA001', 특이사항: '', 순번: 1, 품목: '모니터', 모델명: 'SMT-2232', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '액정파손', 확인일: '', 보관장소: '', 비고: '패널 파손으로 폐기 검토' },
-      { id: 's16', 코드: 'HDA001', 특이사항: '', 순번: 1, 품목: 'PoE 허브', 모델명: 'GS110TP', 제조사: '넷기어', 제품시리얼번호: '', 상태: '폐기', 확인일: '', 보관장소: '', 비고: '전원부 고장' }
+      { id: 's1', 고유번호: 'INV-0001', 코드: 'HAA001', 특이사항: '', 순번: 1, 품목: '돔 카메라', 모델명: 'NH-2204', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's2', 고유번호: 'INV-0002', 코드: 'HAA002', 특이사항: '', 순번: 2, 품목: '돔 카메라', 모델명: 'NH-2204', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's3', 고유번호: 'INV-0003', 코드: 'HAA003', 특이사항: '', 순번: 3, 품목: '돔 카메라', 모델명: 'NHD-2204', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's4', 고유번호: 'INV-0004', 코드: 'HAA004', 특이사항: '', 순번: 4, 품목: '돔 카메라', 모델명: 'NHD-2204', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's5', 고유번호: 'INV-0005', 코드: 'HAA005', 특이사항: '', 순번: 5, 품목: '돔 카메라', 모델명: 'SCD-2080R', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '구형', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's6', 고유번호: 'INV-0006', 코드: 'HAA006', 특이사항: '', 순번: 6, 품목: '돔 카메라', 모델명: 'SCD-2080R', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '구형', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's7', 고유번호: 'INV-0007', 코드: 'HAA007', 특이사항: '', 순번: 7, 품목: '돔 카메라', 모델명: 'SCD-2082', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '구형', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's8', 고유번호: 'INV-0008', 코드: 'HAA010', 특이사항: '철거', 순번: 10, 품목: '돔 카메라', 모델명: 'SCV-2080R', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '구형', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's9', 고유번호: 'INV-0009', 코드: 'HAA013', 특이사항: '', 순번: 13, 품목: '돔 카메라', 모델명: 'SCV-3083N', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's10', 고유번호: 'INV-0010', 코드: 'HAA014', 특이사항: '', 순번: 14, 품목: '돔 카메라', 모델명: 'SCV-3083N', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's11', 고유번호: 'INV-0011', 코드: 'HAB001', 특이사항: '', 순번: 1, 품목: '뷸렛 카메라', 모델명: 'SNO-6084R', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's12', 고유번호: 'INV-0012', 코드: 'HAB002', 특이사항: '', 순번: 2, 품목: '뷸렛 카메라', 모델명: 'SNO-6084R', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '불량', 확인일: '', 보관장소: '', 비고: 'IR LED 점등 불량' },
+      { id: 's13', 고유번호: 'INV-0013', 코드: 'HAC001', 특이사항: '', 순번: 1, 품목: 'PTZ 카메라', 모델명: 'SNP-6320H', 제조사: '삼성테크윈', 제품시리얼번호: '', 상태: '구형', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's14', 고유번호: 'INV-0014', 코드: 'HBA001', 특이사항: '', 순번: 1, 품목: 'NVR 녹화기', 모델명: 'SRN-1673S', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '신품', 확인일: '', 보관장소: '', 비고: '' },
+      { id: 's15', 고유번호: 'INV-0015', 코드: 'HCA001', 특이사항: '', 순번: 1, 품목: '모니터', 모델명: 'SMT-2232', 제조사: '한화테크윈', 제품시리얼번호: '', 상태: '액정파손', 확인일: '', 보관장소: '', 비고: '패널 파손으로 폐기 검토' },
+      { id: 's16', 고유번호: 'INV-0016', 코드: 'HDA001', 특이사항: '', 순번: 1, 품목: 'PoE 허브', 모델명: 'GS110TP', 제조사: '넷기어', 제품시리얼번호: '', 상태: '폐기', 확인일: '', 보관장소: '', 비고: '전원부 고장' }
     ];
 
     // 전역 상태 변수
     let items = [];
-    let appMeta = { isSample: true, fileName: '샘플 데이터 (16건)', updatedAt: '' };
+    let appMeta = { isSample: true, fileName: '샘플 데이터 (16건)', updatedAt: '', customHeaders: null };
     let currentStatusFilter = 'ALL';
     let pendingUploadItems = [];
     let pendingUploadFileName = '';
+    let pendingUploadHeaders = null;
 
     // 초기화
     window.addEventListener('DOMContentLoaded', () => {
@@ -503,7 +513,7 @@
           if (savedMeta) appMeta = JSON.parse(savedMeta);
         } else {
           items = JSON.parse(JSON.stringify(SAMPLE_DATA));
-          appMeta = { isSample: true, fileName: '샘플 데이터 (16건)', updatedAt: '' };
+          appMeta = { isSample: true, fileName: '샘플 데이터 (16건)', updatedAt: '', customHeaders: null };
         }
       } catch (e) {
         console.error('스토리지 로드 오류:', e);
@@ -591,7 +601,7 @@
 
     // 상태 칩 및 보관장소 셀렉트 갱신
     function updateFilterControls() {
-      const statuses = ['ALL', '신품', '구형', '불량', '폐기', '액정파손', '미입력'];
+      const statuses = ['ALL', '신품', '구형', '불량', '폐기', '액정파손', '미확인', '미입력'];
       // 데이터에 있는 기타 상태도 추가
       items.forEach(it => {
         const st = (it.상태 || '').trim();
@@ -704,10 +714,10 @@
           return false;
         }
 
-        // 4. 통합 검색어 필터
+        // 4. 통합 검색어 필터 (고유번호 포함)
         if (query) {
           const targetStr = [
-            item.코드, item.특이사항, item.순번, item.품목, 
+            item.고유번호, item.코드, item.특이사항, item.순번, item.품목, 
             item.모델명, item.제조사, item.제품시리얼번호, 
             item.상태, item.보관장소, item.비고
           ].join(' ').toLowerCase();
@@ -736,7 +746,11 @@
       container.innerHTML = displayItems.map(item => {
         const st = (item.상태 || '').trim();
         const loc = (item.보관장소 || '').trim();
+        const uniqueId = (item.고유번호 || '').trim();
         const badgeClass = getStatusBadgeClass(st || '미입력');
+        const uniqueTag = uniqueId
+          ? `<span class="text-xs font-extrabold text-indigo-800 bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md tracking-tight">${escapeHtml(uniqueId)}</span>`
+          : '';
         const specialTag = item.특이사항 
           ? `<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-bold">${escapeHtml(item.특이사항)}</span>` 
           : '';
@@ -755,9 +769,10 @@
 
         return `
           <article onclick="openEditModal('${item.id}')" class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200/80 hover:border-blue-400 active:scale-[0.99] transition cursor-pointer">
-            <!-- 상단 줄: 코드 + 순번 + 특이사항 + 상태 뱃지 -->
+            <!-- 상단 줄: 고유번호 + 코드 + 순번 + 특이사항 + 상태 뱃지 -->
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap">
+                ${uniqueTag}
                 <span class="text-xs font-extrabold text-blue-900 bg-slate-100 px-2 py-0.5 rounded-md tracking-tight">${escapeHtml(item.코드 || '-')}</span>
                 ${item.순번 !== '' && item.순번 !== undefined ? `<span class="text-[11px] font-medium text-slate-400">#${escapeHtml(String(item.순번))}</span>` : ''}
                 ${specialTag}
@@ -838,11 +853,12 @@
         if (!item) return;
 
         document.getElementById('editItemId').value = item.id;
-        document.getElementById('modalBadge').textContent = `${item.코드 || '예비품'} · 현장 실사 수정`;
+        document.getElementById('modalBadge').textContent = `${item.고유번호 ? item.고유번호 + ' · ' : ''}${item.코드 || '예비품'} · 현장 실사 수정`;
         document.getElementById('modalTitle').textContent = `${item.품목 || '예비품'} ${item.모델명 ? '(' + item.모델명 + ')' : ''}`;
 
         document.getElementById('fieldLocation').value = item.보관장소 || '';
         document.getElementById('fieldStatus').value = item.상태 || '';
+        document.getElementById('fieldUniqueId').value = item.고유번호 || '';
         document.getElementById('fieldCheckDate').value = item.확인일 || getTodayStr();
         document.getElementById('fieldSerial').value = item.제품시리얼번호 || '';
         document.getElementById('fieldNote').value = item.비고 || '';
@@ -864,6 +880,7 @@
 
         document.getElementById('fieldLocation').value = '';
         document.getElementById('fieldStatus').value = '신품';
+        document.getElementById('fieldUniqueId').value = '';
         document.getElementById('fieldCheckDate').value = getTodayStr();
         document.getElementById('fieldSerial').value = '';
         document.getElementById('fieldNote').value = '';
@@ -937,6 +954,7 @@
       }
 
       const updatedFields = {
+        고유번호: document.getElementById('fieldUniqueId').value.trim(),
         코드: code || 'ETC001',
         특이사항: document.getElementById('fieldSpecial').value.trim(),
         순번: document.getElementById('fieldSeq').value.trim(),
@@ -1007,6 +1025,13 @@
             return;
           }
 
+          // 업로드한 엑셀의 실제 헤더 순서 보존 (고유번호 미포함 시 맨 앞에 추가)
+          const firstRowKeys = Object.keys(rawRows[0]).map(k => k.trim()).filter(Boolean);
+          const preservedHeaders = [...firstRowKeys];
+          if (!preservedHeaders.includes('고유번호')) {
+            preservedHeaders.unshift('고유번호');
+          }
+
           // 컬럼 매핑 및 정규화
           const normalized = rawRows.map((row, idx) => {
             // 공백 제거된 키 매칭 지원
@@ -1017,6 +1042,7 @@
 
             return {
               id: 'xl_' + Date.now() + '_' + idx,
+              고유번호: String(cleanRow['고유번호'] ?? '').trim(),
               코드: String(cleanRow['코드'] ?? '').trim(),
               특이사항: String(cleanRow['특이사항'] ?? '').trim(),
               순번: cleanRow['순번'] !== undefined && cleanRow['순번'] !== '' ? cleanRow['순번'] : '',
@@ -1029,10 +1055,11 @@
               보관장소: String(cleanRow['보관장소'] ?? '').trim(),
               비고: String(cleanRow['비고'] ?? '').trim()
             };
-          }).filter(r => r.코드 || r.품목 || r.모델명); // 완전 빈 행 제외
+          }).filter(r => r.고유번호 || r.코드 || r.품목 || r.모델명); // 완전 빈 행 제외
 
           pendingUploadItems = normalized;
           pendingUploadFileName = file.name;
+          pendingUploadHeaders = preservedHeaders;
 
           document.getElementById('uploadFileInfo').textContent = `${file.name} (시트: ${targetSheetName})`;
           document.getElementById('parsedRowCount').textContent = normalized.length;
@@ -1053,9 +1080,12 @@
         items = pendingUploadItems;
       } else if (mode === 'MERGE') {
         const map = new Map();
-        items.forEach(it => map.set(`${it.코드}_${it.순번}`, it));
+        items.forEach(it => {
+          const key = it.고유번호 ? `UID_${it.고유번호}` : `${it.코드}_${it.순번}`;
+          map.set(key, it);
+        });
         pendingUploadItems.forEach(newIt => {
-          const key = `${newIt.코드}_${newIt.순번}`;
+          const key = newIt.고유번호 ? `UID_${newIt.고유번호}` : `${newIt.코드}_${newIt.순번}`;
           if (map.has(key)) {
             const existing = map.get(key);
             map.set(key, { ...existing, ...newIt, id: existing.id });
@@ -1068,6 +1098,9 @@
 
       appMeta.isSample = false;
       appMeta.fileName = pendingUploadFileName;
+      if (pendingUploadHeaders && pendingUploadHeaders.length > 0) {
+        appMeta.customHeaders = pendingUploadHeaders;
+      }
       saveToStorage();
       cancelExcelUpload();
       resetAllFilters();
@@ -1078,6 +1111,7 @@
     function cancelExcelUpload() {
       pendingUploadItems = [];
       pendingUploadFileName = '';
+      pendingUploadHeaders = null;
       document.getElementById('uploadConfirmModal').classList.add('hidden');
     }
 
@@ -1089,37 +1123,40 @@
       }
 
       try {
-        // 원본 11개 컬럼 순서 정확히 유지
-        const exportRows = items.map(item => ({
-          '코드': item.코드 ?? '',
-          '특이사항': item.특이사항 ?? '',
-          '순번': item.순번 ?? '',
-          '품목': item.품목 ?? '',
-          '모델명': item.모델명 ?? '',
-          '제조사': item.제조사 ?? '',
-          '제품시리얼번호': item.제품시리얼번호 ?? '',
-          '상태': item.상태 ?? '',
-          '확인일': item.확인일 ?? '',
-          '보관장소': item.보관장소 ?? '',
-          '비고': item.비고 ?? ''
-        }));
+        // 업로드된 엑셀 헤더 순서를 우선 유지하되, 기본 12개 컬럼(고유번호 포함) 보장
+        const baseHeaders = (appMeta.customHeaders && appMeta.customHeaders.length > 0)
+          ? [...appMeta.customHeaders]
+          : [...EXCEL_COLUMNS];
+        EXCEL_COLUMNS.forEach(col => {
+          if (!baseHeaders.includes(col)) baseHeaders.push(col);
+        });
 
-        const worksheet = XLSX.utils.json_to_sheet(exportRows, { header: EXCEL_COLUMNS });
+        const exportRows = items.map(item => {
+          const rowObj = {};
+          baseHeaders.forEach(col => {
+            rowObj[col] = item[col] ?? '';
+          });
+          return rowObj;
+        });
+
+        const worksheet = XLSX.utils.json_to_sheet(exportRows, { header: baseHeaders });
         
-        // 열 너비 보기 좋게 설정
-        worksheet['!cols'] = [
-          { wch: 10 }, // 코드
-          { wch: 10 }, // 특이사항
-          { wch: 6 },  // 순번
-          { wch: 16 }, // 품목
-          { wch: 16 }, // 모델명
-          { wch: 14 }, // 제조사
-          { wch: 18 }, // 제품시리얼번호
-          { wch: 10 }, // 상태
-          { wch: 12 }, // 확인일
-          { wch: 18 }, // 보관장소
-          { wch: 24 }  // 비고
-        ];
+        // 컬럼명별 열 너비 자동 매핑
+        const colWidthsMap = {
+          '고유번호': 14,
+          '코드': 10,
+          '특이사항': 10,
+          '순번': 6,
+          '품목': 16,
+          '모델명': 16,
+          '제조사': 14,
+          '제품시리얼번호': 18,
+          '상태': 10,
+          '확인일': 12,
+          '보관장소': 18,
+          '비고': 24
+        };
+        worksheet['!cols'] = baseHeaders.map(col => ({ wch: colWidthsMap[col] || 14 }));
 
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, '예비품 코드 및 순번');
