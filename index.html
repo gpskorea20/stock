@@ -51,7 +51,7 @@
         <div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <h1 class="text-base font-bold tracking-tight leading-tight">예비품 위치·상태 관리</h1>
-            <span id="appVersionBadge" class="px-1.5 py-0.5 rounded-md bg-blue-800/90 border border-blue-400/30 text-[10px] font-mono font-semibold text-blue-100 tracking-tight">v12-08 17:31</span>
+            <span id="appVersionBadge" class="px-1.5 py-0.5 rounded-md bg-blue-800/90 border border-blue-400/30 text-[10px] font-mono font-semibold text-blue-100 tracking-tight">v12-08 17:45</span>
           </div>
           <p id="headerSubtitle" class="text-[11px] text-blue-200 leading-tight mt-0.5">샘플 데이터 모드 · 엑셀을 불러오세요</p>
         </div>
@@ -77,7 +77,6 @@
           </svg>
           <span>엑셀 불러오기 (.xlsx)</span>
         </label>
-        <!-- 모바일/갤럭시 내장저장공간 파일 탐색기 호환성을 위해 accept 제한 제거 -->
         <input type="file" id="excelFileInput" class="hidden" onchange="handleExcelUpload(event)" />
 
         <button onclick="exportToExcel()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-semibold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
@@ -92,6 +91,25 @@
 
   <!-- 메인 컨테이너 -->
   <main class="max-w-3xl mx-auto px-4 pt-3 space-y-3">
+
+    <!-- 카카오톡 인앱 브라우저 감지 및 외부 브라우저 전환 배너 -->
+    <div id="kakaoInAppBanner" class="hidden bg-yellow-50 border border-yellow-300 rounded-2xl p-3 flex items-start gap-2.5 shadow-sm">
+      <div class="p-1.5 bg-yellow-400 text-slate-900 rounded-xl shrink-0 mt-0.5 font-bold text-xs">
+        톡
+      </div>
+      <div class="flex-1 text-xs text-slate-800 leading-relaxed">
+        <p class="font-bold text-slate-900">카카오톡 내장 브라우저로 열려 있습니다</p>
+        <p class="text-slate-600 mt-0.5">카톡 내장 브라우저에서는 <strong>[엑셀 내보내기]</strong>가 차단될 수 있습니다. 아래 버튼을 누르거나 우측 상단 <strong>⋮ → 다른 브라우저로 열기</strong>를 이용해 주세요.</p>
+        <div class="mt-2 flex items-center gap-2">
+          <button type="button" onclick="openInExternalBrowser()" class="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold shadow-xs active:scale-95 transition">
+            외부 브라우저(Chrome)로 열기
+          </button>
+          <button type="button" onclick="document.getElementById('kakaoInAppBanner').classList.add('hidden')" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-medium">
+            닫기
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- 샘플 데이터 안내 배너 (샘플 상태일 때만 표시) -->
     <div id="sampleBanner" class="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-start gap-2.5 shadow-sm">
@@ -587,8 +605,8 @@
     // 상단 대시보드 요약 계산
     function updateDashboard() {
       const total = items.length;
-      let normalCount = 0; // 신품, 구형 등 정상가용
-      let issueCount = 0;  // 불량, 폐기, 액정파손 등
+      let normalCount = 0;
+      let issueCount = 0;
       let noLocCount = 0;
 
       const statusMap = {};
@@ -614,7 +632,6 @@
       document.getElementById('statIssue').textContent = issueCount;
       document.getElementById('statNoLoc').textContent = noLocCount;
 
-      // 세부 상태 뱃지 나열
       const subContainer = document.getElementById('subStatusSummary');
       const entries = Object.entries(statusMap).sort((a, b) => b[1] - a[1]);
       subContainer.innerHTML = entries.map(([st, cnt]) => {
@@ -631,7 +648,6 @@
     // 상태 칩 및 보관장소 셀렉트 갱신
     function updateFilterControls() {
       const statuses = ['ALL', '신품', '구형', '불량', '폐기', '액정파손', '미확인', '미입력'];
-      // 데이터에 있는 기타 상태도 추가
       items.forEach(it => {
         const st = (it.상태 || '').trim();
         if (st && !statuses.includes(st)) statuses.push(st);
@@ -651,7 +667,6 @@
         `;
       }).join('');
 
-      // 보관장소 목록 자동 추출
       const locSelect = document.getElementById('locationFilterSelect');
       const prevLoc = locSelect.value;
       const locSet = new Set();
@@ -669,7 +684,6 @@
       }
     }
 
-    // 대시보드 상단 4개 카드 클릭 시 빠른 필터
     function quickFilter(type) {
       document.getElementById('searchInput').value = '';
       document.getElementById('locationFilterSelect').value = 'ALL';
@@ -713,10 +727,8 @@
       const locFilter = document.getElementById('locationFilterSelect').value;
       const unlocatedOnly = document.getElementById('unlocatedOnlyCheckbox').checked;
 
-      // 검색어 지우기 버튼 토글
       document.getElementById('clearSearchBtn').classList.toggle('hidden', !query);
 
-      // 필터 활성화 여부 체크
       const isFiltered = query !== '' || currentStatusFilter !== 'ALL' || locFilter !== 'ALL' || unlocatedOnly;
       document.getElementById('resetFilterBtn').classList.toggle('hidden', !isFiltered);
 
@@ -724,7 +736,6 @@
         const st = (item.상태 || '').trim();
         const loc = (item.보관장소 || '').trim();
 
-        // 1. 상태 필터
         if (currentStatusFilter !== 'ALL') {
           if (currentStatusFilter === '미입력') {
             if (st !== '') return false;
@@ -733,17 +744,14 @@
           }
         }
 
-        // 2. 보관장소 필터
         if (locFilter !== 'ALL' && loc !== locFilter) {
           return false;
         }
 
-        // 3. 위치 미등록만 보기
         if (unlocatedOnly && loc !== '') {
           return false;
         }
 
-        // 4. 통합 검색어 필터 (고유번호 포함)
         if (query) {
           const targetStr = [
             item.고유번호, item.코드, item.특이사항, item.순번, item.품목, 
@@ -768,8 +776,6 @@
       }
 
       emptyState.classList.add('hidden');
-
-      // 성능을 위해 최대 200개까지 우선 렌더링 (필요 시 더보기 확장 가능)
       const displayItems = filtered.slice(0, 300);
 
       container.innerHTML = displayItems.map(item => {
@@ -798,7 +804,6 @@
 
         return `
           <article onclick="openEditModal('${item.id}')" class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200/80 hover:border-blue-400 active:scale-[0.99] transition cursor-pointer">
-            <!-- 상단 줄: 고유번호 + 코드 + 순번 + 특이사항 + 상태 뱃지 -->
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap">
                 ${uniqueTag}
@@ -811,7 +816,6 @@
               </span>
             </div>
 
-            <!-- 중단: 품목명 및 모델명/제조사 -->
             <div class="mt-2">
               <h3 class="text-sm font-bold text-slate-900 leading-snug">
                 ${escapeHtml(item.품목 || '(품목명 없음)')}
@@ -824,7 +828,6 @@
               </div>
             </div>
 
-            <!-- 하단: 보관장소 강조 & 비고 -->
             <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
               <div>${locBadge}</div>
               <span class="text-[11px] text-blue-600 font-semibold flex items-center gap-0.5 shrink-0">
@@ -846,7 +849,6 @@
       }).join('');
     }
 
-    // 상태별 색상 클래스 반환
     function getStatusBadgeClass(status) {
       switch (status) {
         case '신품':
@@ -874,7 +876,6 @@
       const deleteBtn = document.getElementById('deleteItemBtn');
       const metaDetails = document.getElementById('metaDetailsSection');
 
-      // 기존 보관장소 칩 렌더링
       renderSavedLocationChips();
 
       if (itemId) {
@@ -902,7 +903,6 @@
         deleteBtn.classList.remove('hidden');
         metaDetails.removeAttribute('open');
       } else {
-        // 신규 등록 모드
         document.getElementById('editItemId').value = '';
         document.getElementById('modalBadge').textContent = '신규 예비품 등록';
         document.getElementById('modalTitle').textContent = '현장 예비품 추가';
@@ -922,7 +922,7 @@
         document.getElementById('fieldMaker').value = '';
 
         deleteBtn.classList.add('hidden');
-        metaDetails.setAttribute('open', 'true'); // 신규 등록 시 기본정보 펼침
+        metaDetails.setAttribute('open', 'true');
       }
 
       syncStatusButtonHighlight();
@@ -933,9 +933,8 @@
       document.getElementById('editModal').classList.add('hidden');
     }
 
-    // 기존 입력된 보관장소들을 칩 버튼으로 제공
     function renderSavedLocationChips() {
-      const locSet = new Set(['1층 창고', '방재실', '통신실', '사무실']); // 기본 추천 장소
+      const locSet = new Set(['1층 창고', '방재실', '통신실', '사무실']);
       items.forEach(it => {
         const l = (it.보관장소 || '').trim();
         if (l) locSet.add(l);
@@ -1028,7 +1027,7 @@
     }
 
     // =========================================================
-    // 엑셀(.xlsx) 업로드 및 다운로드 (SheetJS)
+    // 엑셀(.xlsx) 업로드 및 다운로드 (SheetJS + 카톡 인앱 대응)
     // =========================================================
     function handleExcelUpload(event) {
       const file = event.target.files[0];
@@ -1040,7 +1039,6 @@
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
 
-          // 시트명 '예비품 코드 및 순번' 우선 탐색, 없으면 첫 번째 시트 사용
           const targetSheetName = workbook.SheetNames.includes('예비품 코드 및 순번')
             ? '예비품 코드 및 순번'
             : workbook.SheetNames[0];
@@ -1054,16 +1052,13 @@
             return;
           }
 
-          // 업로드한 엑셀의 실제 헤더 순서 보존 (고유번호 미포함 시 맨 앞에 추가)
           const firstRowKeys = Object.keys(rawRows[0]).map(k => k.trim()).filter(Boolean);
           const preservedHeaders = [...firstRowKeys];
           if (!preservedHeaders.includes('고유번호')) {
             preservedHeaders.unshift('고유번호');
           }
 
-          // 컬럼 매핑 및 정규화
           const normalized = rawRows.map((row, idx) => {
-            // 공백 제거된 키 매칭 지원
             const cleanRow = {};
             Object.keys(row).forEach(k => {
               cleanRow[k.trim()] = row[k];
@@ -1084,7 +1079,7 @@
               보관장소: String(cleanRow['보관장소'] ?? '').trim(),
               비고: String(cleanRow['비고'] ?? '').trim()
             };
-          }).filter(r => r.고유번호 || r.코드 || r.품목 || r.모델명); // 완전 빈 행 제외
+          }).filter(r => r.고유번호 || r.코드 || r.품목 || r.모델명);
 
           pendingUploadItems = normalized;
           pendingUploadFileName = file.name;
@@ -1144,7 +1139,34 @@
       document.getElementById('uploadConfirmModal').classList.add('hidden');
     }
 
-    // SheetJS 라이브러리 동적 보장 (CDN 지연/차단 대비)
+    // 카카오톡 인앱 브라우저 판별 및 외부 브라우저 전환
+    function isKakaoInAppBrowser() {
+      const ua = navigator.userAgent || '';
+      return /KAKAOTALK/i.test(ua);
+    }
+
+    function checkAndShowKakaoBanner() {
+      if (isKakaoInAppBrowser()) {
+        const banner = document.getElementById('kakaoInAppBanner');
+        if (banner) banner.classList.remove('hidden');
+      }
+    }
+
+    function openInExternalBrowser() {
+      const currentUrl = window.location.href;
+      const ua = navigator.userAgent || '';
+      if (/Android/i.test(ua)) {
+        const noProtocol = currentUrl.replace(/^https?:\/\//i, '');
+        const scheme = /^https:/i.test(currentUrl) ? 'https' : 'http';
+        window.location.href = `intent://${noProtocol}#Intent;scheme=${scheme};package=com.android.chrome;end`;
+      } else if (/iPhone|iPad|iPod/i.test(ua)) {
+        window.location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(currentUrl)}`;
+      } else {
+        window.open(currentUrl, '_blank');
+      }
+    }
+
+    // SheetJS 라이브러리 동적 보장
     function ensureXlsxLoaded() {
       return new Promise((resolve, reject) => {
         if (typeof window.XLSX !== 'undefined') {
@@ -1162,7 +1184,7 @@
             return;
           }
           if (idx >= fallbackUrls.length) {
-            reject(new Error('엑셀 라이브러리(XLSX)를 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.'));
+            reject(new Error('엑셀 라이브러리(XLSX)를 불러오지 못했습니다.'));
             return;
           }
           const script = document.createElement('script');
@@ -1178,28 +1200,26 @@
       });
     }
 
-    // 엑셀 셀 값 안전 정제 (제어문자 제거 및 32,767자 초과 방지)
     function sanitizeExcelCell(val) {
       if (val === null || val === undefined) return '';
       if (typeof val === 'number' || typeof val === 'boolean') return val;
-      let str = String(val).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+      let str = String(val).replace(/[ --]/g, '');
       if (str.length > 32000) str = str.slice(0, 32000);
       return str;
     }
 
-    // CSV 폴백 다운로드 (XLSX 생성이 제한되는 환경 대비)
     function downloadAsCsvFallback(headers, rows, baseName) {
       const csvLines = [
         headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(','),
         ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
       ];
-      const bom = '\uFEFF';
-      const blob = new Blob([bom + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const bom = '﻿';
+      const blob = new Blob([bom + csvLines.join('
+')], { type: 'text/csv;charset=utf-8;' });
       triggerBlobDownload(blob, `${baseName}.csv`);
     }
 
-    // 모바일/브라우저 호환 Blob 다운로드 트리거
-    function triggerBlobDownload(blob, fileName) {
+    function triggerBlobDownload(blob, fileName, base64DataUrl) {
       if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
         window.navigator.msSaveOrOpenBlob(blob, fileName);
         return;
@@ -1214,7 +1234,23 @@
       setTimeout(() => {
         if (a.parentNode) document.body.removeChild(a);
         URL.revokeObjectURL(url);
-      }, 2500);
+      }, 3000);
+
+      if (isKakaoInAppBrowser() && base64DataUrl) {
+        setTimeout(() => {
+          try {
+            const a2 = document.createElement('a');
+            a2.style.display = 'none';
+            a2.href = base64DataUrl;
+            a2.setAttribute('download', fileName);
+            document.body.appendChild(a2);
+            a2.click();
+            setTimeout(() => {
+              if (a2.parentNode) document.body.removeChild(a2);
+            }, 2000);
+          } catch (e) {}
+        }, 350);
+      }
     }
 
     // 엑셀 다운로드 (.xlsx)
@@ -1224,7 +1260,6 @@
         return;
       }
 
-      // 1. 헤더 구성 (불법 시트/헤더 문자 및 빈 헤더 정제)
       const rawHeaders = (appMeta.customHeaders && appMeta.customHeaders.length > 0)
         ? [...appMeta.customHeaders]
         : [...EXCEL_COLUMNS];
@@ -1244,13 +1279,12 @@
       });
 
       const dateTag = getTodayStr().replace(/-/g, '');
-      const baseFileName = `예비품_조사_결과_${dateTag}`;
+      const baseFileName = `spare_parts_${dateTag}`;
       const fileName = `${baseFileName}.xlsx`;
 
       try {
         const XLSXLib = await ensureXlsxLoaded();
 
-        // 2차원 배열(aoa_to_sheet) 방식으로 안전하게 시트 생성
         const aoaData = [
           baseHeaders,
           ...exportRows.map(row => baseHeaders.map(col => row[col]))
@@ -1276,17 +1310,39 @@
         const workbook = XLSXLib.utils.book_new();
         XLSXLib.utils.book_append_sheet(workbook, worksheet, '예비품 코드 및 순번');
 
-        // XLSX.writeFile 대신 ArrayBuffer -> Blob 방식으로 직접 다운로드 (모바일/웹뷰 호환성 극대화)
+        const xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         const wbout = XLSXLib.write(workbook, { bookType: 'xlsx', type: 'array' });
-        const blob = new Blob([wbout], {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        });
-        triggerBlobDownload(blob, fileName);
+        const blob = new Blob([wbout], { type: xlsxMime });
+
+        if (isKakaoInAppBrowser()) {
+          checkAndShowKakaoBanner();
+          try {
+            const fileObj = new File([blob], fileName, { type: xlsxMime });
+            if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+              await navigator.share({
+                files: [fileObj],
+                title: fileName,
+                text: '예비품 현장 실사 결과 엑셀 파일입니다.'
+              });
+              showToast(`'${fileName}' 공유/저장 창을 열었습니다.`);
+              return;
+            }
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') return;
+          }
+
+          const b64 = XLSXLib.write(workbook, { bookType: 'xlsx', type: 'base64' });
+          const dataUrl = `data:${xlsxMime};base64,${b64}`;
+          triggerBlobDownload(blob, fileName, dataUrl);
+          showToast('카톡 내장 브라우저에서 차단되면 상단 [외부 브라우저로 열기]를 눌러주세요.');
+          return;
+        }
+
+        triggerBlobDownload(blob, fileName, null);
         showToast(`'${fileName}' 다운로드 완료!`);
       } catch (err) {
         console.error('엑셀 내보내기 오류 상세:', err);
         const errMsg = (err && err.message) ? err.message : '알 수 없는 오류';
-        // XLSX 라이브러리 로드 실패 등 오류 시 CSV 파일로 자동 대체 다운로드
         try {
           downloadAsCsvFallback(baseHeaders, exportRows, baseFileName);
           showToast(`엑셀 오류(${errMsg})로 CSV 파일로 대신 저장했습니다.`);
@@ -1336,7 +1392,6 @@
       return `${getTodayStr()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
-    // 엑셀 날짜 시리얼 넘버 또는 문자열 처리
     function formatExcelDate(val) {
       if (val === undefined || val === null || val === '') return '';
       if (typeof val === 'number' && val > 20000) {
@@ -1372,19 +1427,30 @@
     }
 
     // =========================================================
-    // 모바일/브라우저 뒤로가기 버튼 종료 확인 제어
+    // 모바일/브라우저 뒤로가기 버튼 종료 확인 제어 (3중 보강)
     // =========================================================
     let isExitingApp = false;
-    let backGuardInitialized = false;
+    let gestureGuardArmed = false;
 
-    function initBackButtonGuard() {
-      if (backGuardInitialized) return;
-      backGuardInitialized = true;
+    function ensureHistoryGuardBuffer() {
+      if (isExitingApp) return;
       try {
-        history.pushState({ sparePartsGuard: true }, '', window.location.href);
+        const st = history.state;
+        if (!st || !st.sparePartsGuardLevel) {
+          history.replaceState({ sparePartsGuardLevel: 1 }, '', window.location.href);
+          history.pushState({ sparePartsGuardLevel: 2 }, '', window.location.href);
+        } else if (st.sparePartsGuardLevel === 1) {
+          history.pushState({ sparePartsGuardLevel: 2 }, '', window.location.href);
+        }
       } catch (e) {
-        console.warn('히스토리 푸시 제한:', e);
+        console.warn('히스토리 버퍼 설정 제한:', e);
       }
+    }
+
+    function armBackGuardOnUserGesture() {
+      if (gestureGuardArmed) return;
+      gestureGuardArmed = true;
+      ensureHistoryGuardBuffer();
     }
 
     function openAnyVisibleModal() {
@@ -1418,11 +1484,7 @@
       if (exitModal) {
         exitModal.classList.add('hidden');
       }
-      try {
-        history.pushState({ sparePartsGuard: true }, '', window.location.href);
-      } catch (e) {
-        console.warn('히스토리 복원 오류:', e);
-      }
+      ensureHistoryGuardBuffer();
     }
 
     function confirmExitApp() {
@@ -1436,43 +1498,46 @@
       } catch (e) {}
       setTimeout(() => {
         if (!window.closed) {
-          history.go(-1);
+          history.go(-2);
           setTimeout(() => {
             showToast('브라우저 탭을 닫거나 홈 버튼을 눌러 종료해 주세요.');
             isExitingApp = false;
-            try {
-              history.pushState({ sparePartsGuard: true }, '', window.location.href);
-            } catch (e) {}
-          }, 180);
+            ensureHistoryGuardBuffer();
+          }, 220);
         }
       }, 80);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      initBackButtonGuard();
+      checkAndShowKakaoBanner();
+      ensureHistoryGuardBuffer();
+    });
+
+    window.addEventListener('pageshow', () => {
+      if (!isExitingApp) {
+        ensureHistoryGuardBuffer();
+      }
+    });
+
+    ['touchstart', 'pointerdown', 'click'].forEach(evtName => {
+      window.addEventListener(evtName, armBackGuardOnUserGesture, { once: true, passive: true });
     });
 
     window.addEventListener('popstate', () => {
       if (isExitingApp) return;
 
-      // 열린 상세/업로드/공유 모달이 있으면 먼저 닫기
       if (openAnyVisibleModal()) {
-        try {
-          history.pushState({ sparePartsGuard: true }, '', window.location.href);
-        } catch (e) {}
+        ensureHistoryGuardBuffer();
         return;
       }
 
-      // 종료 확인 모달이 이미 열려 있으면 유지
       const exitModal = document.getElementById('exitConfirmModal');
       if (exitModal && !exitModal.classList.contains('hidden')) {
-        try {
-          history.pushState({ sparePartsGuard: true }, '', window.location.href);
-        } catch (e) {}
+        ensureHistoryGuardBuffer();
         return;
       }
 
-      // 앱 종료 여부 확인 모달 표시
+      ensureHistoryGuardBuffer();
       openExitConfirmModal();
     });
 
