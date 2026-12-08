@@ -51,7 +51,7 @@
         <div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <h1 class="text-base font-bold tracking-tight leading-tight">예비품 위치·상태 관리</h1>
-            <span id="appVersionBadge" class="px-1.5 py-0.5 rounded-md bg-blue-800/90 border border-blue-400/30 text-[10px] font-mono font-semibold text-blue-100 tracking-tight">v12-08 17:45</span>
+            <span id="appVersionBadge" class="px-1.5 py-0.5 rounded-md bg-blue-800/90 border border-blue-400/30 text-[10px] font-mono font-semibold text-blue-100 tracking-tight">v12-08 18:05</span>
           </div>
           <p id="headerSubtitle" class="text-[11px] text-blue-200 leading-tight mt-0.5">샘플 데이터 모드 · 엑셀을 불러오세요</p>
         </div>
@@ -642,7 +642,7 @@
             <span class="font-bold">${cnt}</span>
           </button>
         `;
-      }).join('');
+      }).join('\r\n');
     }
 
     // 상태 칩 및 보관장소 셀렉트 갱신
@@ -665,7 +665,7 @@
             ${escapeHtml(label)}
           </button>
         `;
-      }).join('');
+      }).join('\r\n');
 
       const locSelect = document.getElementById('locationFilterSelect');
       const prevLoc = locSelect.value;
@@ -677,7 +677,7 @@
 
       const sortedLocs = Array.from(locSet).sort();
       locSelect.innerHTML = `<option value="ALL">📍 전체 보관장소 (${sortedLocs.length}곳)</option>` +
-        sortedLocs.map(loc => `<option value="${escapeHtml(loc)}">📍 ${escapeHtml(loc)}</option>`).join('');
+        sortedLocs.map(loc => `<option value="${escapeHtml(loc)}">📍 ${escapeHtml(loc)}</option>`).join('\r\n');
       
       if (sortedLocs.includes(prevLoc)) {
         locSelect.value = prevLoc;
@@ -757,7 +757,7 @@
             item.고유번호, item.코드, item.특이사항, item.순번, item.품목, 
             item.모델명, item.제조사, item.제품시리얼번호, 
             item.상태, item.보관장소, item.비고
-          ].join(' ').toLowerCase();
+          ].join('\r\n').toLowerCase();
           if (!targetStr.includes(query)) return false;
         }
 
@@ -846,7 +846,7 @@
             ` : ''}
           </article>
         `;
-      }).join('');
+      }).join('\r\n');
     }
 
     function getStatusBadgeClass(status) {
@@ -946,7 +946,7 @@
                 class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-100 text-blue-900 border border-blue-200 text-xs font-medium active:scale-95 transition">
           ${escapeHtml(loc)}
         </button>
-      `).join('');
+      `).join('\r\n');
     }
 
     function selectQuickStatus(statusVal) {
@@ -1029,9 +1029,16 @@
     // =========================================================
     // 엑셀(.xlsx) 업로드 및 다운로드 (SheetJS + 카톡 인앱 대응)
     // =========================================================
-    function handleExcelUpload(event) {
+    async function handleExcelUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
+      try {
+        await ensureXlsxLoaded();
+      } catch (libErr) {
+        showToast('엑셀 라이브러리를 불러오지 못했습니다. 네트워크를 확인해 주세요.');
+        event.target.value = '';
+        return;
+      }
 
       const reader = new FileReader();
       reader.onload = function(e) {
@@ -1203,19 +1210,18 @@
     function sanitizeExcelCell(val) {
       if (val === null || val === undefined) return '';
       if (typeof val === 'number' || typeof val === 'boolean') return val;
-      let str = String(val).replace(/[ --]/g, '');
+      let str = String(val).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
       if (str.length > 32000) str = str.slice(0, 32000);
       return str;
     }
 
     function downloadAsCsvFallback(headers, rows, baseName) {
       const csvLines = [
-        headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(','),
-        ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
+        headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join('\r\n'),
+        ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join('\r\n'))
       ];
-      const bom = '﻿';
-      const blob = new Blob([bom + csvLines.join('
-')], { type: 'text/csv;charset=utf-8;' });
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       triggerBlobDownload(blob, `${baseName}.csv`);
     }
 
