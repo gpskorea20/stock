@@ -449,6 +449,32 @@
     </div>
   </div>
 
+
+  <!-- ========================================================= -->
+  <!-- 4. 뒤로가기 앱 종료 확인 모달 -->
+  <!-- ========================================================= -->
+  <div id="exitConfirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+      <div class="w-11 h-11 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+      </div>
+      <div class="space-y-1">
+        <h3 class="text-base font-bold text-slate-900">앱을 종료하시겠습니까?</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">수정 중인 내용이 있다면 저장 후 종료해 주세요.<br/>현장 데이터는 브라우저에 자동 저장됩니다.</p>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" onclick="cancelExitApp()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          취소
+        </button>
+        <button type="button" onclick="confirmExitApp()" class="flex-1 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold shadow-sm transition">
+          종료
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 메시지 알림 -->
   <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
     <div id="toastMessage" class="bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">
@@ -740,8 +766,8 @@
 
       emptyState.classList.add('hidden');
 
-      // 성능을 위해 최대 200개까지 우선 렌더링 (필요 시 더보기 확장 가능)
-      const displayItems = filtered.slice(0, 300);
+      // 전체 검색/필터 결과 렌더링
+      const displayItems = filtered;
 
       container.innerHTML = displayItems.map(item => {
         const st = (item.상태 || '').trim();
@@ -791,6 +817,7 @@
               <div class="flex items-center flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[11px] text-slate-500">
                 ${item.제조사 ? `<span>제조사: <strong class="font-medium text-slate-700">${escapeHtml(item.제조사)}</strong></span>` : ''}
                 ${item.제품시리얼번호 ? `<span>S/N: <strong class="font-medium text-slate-700">${escapeHtml(item.제품시리얼번호)}</strong></span>` : ''}
+                ${item.단가 ? `<span>단가: <strong class="font-semibold text-emerald-700">${escapeHtml(Number(String(item.단가).replace(/,/g, '')).toLocaleString())}원</strong></span>` : ''}
                 ${item.확인일 ? `<span>확인일: ${escapeHtml(item.확인일)}</span>` : ''}
               </div>
             </div>
@@ -1040,7 +1067,15 @@
               cleanRow[k.trim()] = row[k];
             });
 
+            const extraFields = {};
+            Object.keys(cleanRow).forEach(k => {
+              if (!EXCEL_COLUMNS.includes(k)) {
+                extraFields[k] = cleanRow[k] !== undefined && cleanRow[k] !== null ? String(cleanRow[k]).trim() : '';
+              }
+            });
+
             return {
+              ...extraFields,
               id: 'xl_' + Date.now() + '_' + idx,
               고유번호: String(cleanRow['고유번호'] ?? '').trim(),
               코드: String(cleanRow['코드'] ?? '').trim(),
@@ -1246,6 +1281,113 @@
         toast.classList.add('opacity-0');
       }, 2600);
     }
+
+    // =========================================================
+    // 모바일/브라우저 뒤로가기 버튼 종료 확인 제어
+    // =========================================================
+    let isExitingApp = false;
+    let backGuardInitialized = false;
+
+    function initBackButtonGuard() {
+      if (backGuardInitialized) return;
+      backGuardInitialized = true;
+      try {
+        history.pushState({ sparePartsGuard: true }, '', window.location.href);
+      } catch (e) {
+        console.warn('히스토리 푸시 제한:', e);
+      }
+    }
+
+    function openAnyVisibleModal() {
+      const editModal = document.getElementById('editModal');
+      if (editModal && !editModal.classList.contains('hidden')) {
+        closeEditModal();
+        return true;
+      }
+      const uploadModal = document.getElementById('uploadConfirmModal');
+      if (uploadModal && !uploadModal.classList.contains('hidden')) {
+        cancelExcelUpload();
+        return true;
+      }
+      const shareModal = document.getElementById('shareModal');
+      if (shareModal && !shareModal.classList.contains('hidden')) {
+        closeShareModal();
+        return true;
+      }
+      return false;
+    }
+
+    function openExitConfirmModal() {
+      const exitModal = document.getElementById('exitConfirmModal');
+      if (exitModal) {
+        exitModal.classList.remove('hidden');
+      }
+    }
+
+    function cancelExitApp() {
+      const exitModal = document.getElementById('exitConfirmModal');
+      if (exitModal) {
+        exitModal.classList.add('hidden');
+      }
+      try {
+        history.pushState({ sparePartsGuard: true }, '', window.location.href);
+      } catch (e) {
+        console.warn('히스토리 복원 오류:', e);
+      }
+    }
+
+    function confirmExitApp() {
+      isExitingApp = true;
+      const exitModal = document.getElementById('exitConfirmModal');
+      if (exitModal) {
+        exitModal.classList.add('hidden');
+      }
+      // 앱/브라우저 종료 시도 (PWA/웹뷰 환경 지원, 일반 브라우저에서는 history.back 또는 안내 표시)
+      try {
+        window.close();
+      } catch (e) {}
+      setTimeout(() => {
+        if (!window.closed) {
+          history.go(-1);
+          setTimeout(() => {
+            showToast('브라우저 탭을 닫거나 홈 버튼을 눌러 종료해 주세요.');
+            isExitingApp = false;
+            try {
+              history.pushState({ sparePartsGuard: true }, '', window.location.href);
+            } catch (e) {}
+          }, 180);
+        }
+      }, 80);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initBackButtonGuard();
+    });
+
+    window.addEventListener('popstate', () => {
+      if (isExitingApp) return;
+
+      // 열린 상세/업로드/공유 모달이 있으면 먼저 닫고 가드 상태 유지
+      if (openAnyVisibleModal()) {
+        try {
+          history.pushState({ sparePartsGuard: true }, '', window.location.href);
+        } catch (e) {}
+        return;
+      }
+
+      // 종료 확인 모달이 이미 떠 있는 상태에서 한 번 더 뒤로가기를 누른 경우
+      const exitModal = document.getElementById('exitConfirmModal');
+      if (exitModal && !exitModal.classList.contains('hidden')) {
+        try {
+          history.pushState({ sparePartsGuard: true }, '', window.location.href);
+        } catch (e) {}
+        return;
+      }
+
+      // 앱 종료 여부 확인 모달 표시
+      openExitConfirmModal();
+    });
+
   </script>
 </body>
 </html>
